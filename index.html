@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Caução a Repor - Calculadora</title>
+  <style> :root{--slate:#0f172a;--border:#e2e8f0;--muted:#475569} *{box-sizing:border-box} html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--slate);background:linear-gradient(to bottom,#f8fafc,#fff)} .container{max-width:980px;margin:0 auto;padding:24px} .title{font-weight:800;font-size:28px;margin:0 0 16px} .card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.08)} label{display:block;font-size:14px;margin:8px 0 4px;color:var(--slate)} input[type=date],input[disabled]{width:100%;border:1px solid var(--border);border-radius:12px;padding:8px 12px} input[disabled]{background:#f8fafc;color:var(--muted)} .row{display:grid;gap:12px;grid-template-columns:1fr 1fr} .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px} button{border-radius:16px;border:1px solid var(--border);padding:8px 12px;background:#fff;cursor:pointer} button.green{border-color:#86efac;background:#f0fdf4;color:#16a34a} .kv{display:flex;justify-content:space-between;border:1px solid var(--border);border-radius:12px;padding:12px} .kv-strong{border:2px solid var(--border);background:#f8fafc;border-radius:16px;padding:14px} .muted{font-size:12px;color:var(--muted);display:flex;gap:8px;margin-top:12px;align-items:flex-start} </style>
+</head><body>
+  <div class="container">
+    <h1 class="title">Caução a Repor — Calculadora</h1>
+    <div style="display:grid;gap:16px">
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin:0 0 12px">Dados (fixos)</h2>
+        <label>Valor da caução a repor</label>
+        <input id="valor" type="text" value="R$ 23.810,00" disabled>
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Vencimento (fixo)</label>
+            <input id="venc" type="date" value="2025-05-16" disabled>
+          </div>
+          <div>
+            <label>Pagamento</label>
+            <input id="pgto" type="date">
+          </div>
+        </div>
+        <div class="btns">
+          <button id="btnHoje">Hoje</button>
+          <button id="btnCopiar">Copiar resumo</button>
+          <button id="btnCompartilhar">Compartilhar</button>
+          <button id="btnWA" class="green">Abrir WhatsApp</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin:0 0 12px">Resultado</h2>
+        <div class="kv"><span>Dias de atraso</span><span id="dias">0</span></div>
+        <div class="kv"><span>Valor original</span><span id="vOrig">R$ 23.810,00</span></div>
+        <div class="kv"><span>Multa (5%)</span><span id="multa">R$ 0,00</span></div>
+        <div class="kv"><span>Juros de mora (1% a.m. pró-rata)</span><span id="juros">R$ 0,00</span></div>
+        <div class="kv kv-strong"><span><b>Total corrigido</b></span><span id="corrigido" style="font-weight:800">R$ 23.810,00</span></div>
+        <div class="muted">ℹ️ Multa de 5% aplicada se pagamento &gt; vencimento. Juros 1% a.m. calculados proporcionalmente por dia (base 30).</div>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:12px">Para enviar, use “Abrir WhatsApp” — ele abre o WhatsApp Web/App já com a mensagem pronta.</div>
+  </div>
+<script>
+const VALOR=23810, MULTA=0.05, JUROS_MES=0.01, MS=24*60*60*1000;
+const el=id=>document.getElementById(id);
+const $pgto=el('pgto'), $venc=el('venc'), $dias=el('dias'), $multa=el('multa'), $juros=el('juros'), $corr=el('corrigido');
+const fmt=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function diffDays(a,b){const aa=new Date(a.getFullYear(),a.getMonth(),a.getDate());const bb=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.floor((bb-aa)/MS);}
+function resumo(atraso,multaVal,jurosVal,total,venc,pgto){return[`Valor original: ${fmt(VALOR)}`,`Vencimento: ${venc.toLocaleDateString('pt-BR')}`,`Pagamento: ${pgto.toLocaleDateString('pt-BR')}`,`Dias de atraso: ${atraso}`,`Multa (5%): ${fmt(multaVal)}`,`Juros de mora (1% a.m. pró-rata): ${fmt(jurosVal)}`,`Total corrigido: ${fmt(total)}`].join('\n');}
+function calcular(){const dv=new Date($venc.value);const dp=new Date($pgto.value);if(isNaN(dp)) return null;const atraso=Math.max(0,diffDays(dv,dp));const multaVal=atraso>0?VALOR*MULTA:0;const jurosVal=atraso>0?VALOR*JUROS_MES*(atraso/30):0;const total=VALOR+multaVal+jurosVal;$dias.textContent=atraso;$multa.textContent=fmt(multaVal);$juros.textContent=fmt(jurosVal);$corr.textContent=fmt(total);return{atraso,multaVal,jurosVal,total,dv,dp};}
+(function init(){const hoje=new Date();$pgto.value=new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().slice(0,10);calcular();$pgto.addEventListener('change',calcular);el('btnHoje').addEventListener('click',()=>{$pgto.value=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);calcular();});el('btnCopiar').addEventListener('click',async ()=>{const r=calcular();if(!r){alert('Selecione a data de pagamento.');return;}const txt=resumo(r.atraso,r.multaVal,r.jurosVal,r.total,r.dv,r.dp);try{await navigator.clipboard.writeText(txt);alert('Resumo copiado!')}catch(e){alert('Não foi possível copiar automaticamente.')}});el('btnCompartilhar').addEventListener('click',async ()=>{const r=calcular();if(!r){alert('Selecione a data de pagamento.');return;}const txt=resumo(r.atraso,r.multaVal,r.jurosVal,r.total,r.dv,r.dp);if(navigator.share){try{await navigator.share({title:'Caução a repor - cálculo',text:txt})}catch(e){} }else{try{await navigator.clipboard.writeText(txt);alert('Resumo copiado!')}catch(e){alert('Copiado não disponível.')}}});el('btnWA').addEventListener('click',()=>{const r=calcular();if(!r){alert('Selecione a data de pagamento.');return;}const txt=resumo(r.atraso,r.multaVal,r.jurosVal,r.total,r.dv,r.dp);const url='https://wa.me/?text='+encodeURIComponent(txt);window.open(url,'_blank');});})();
+</script></body></html>
